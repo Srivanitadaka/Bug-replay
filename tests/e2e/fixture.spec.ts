@@ -215,3 +215,84 @@ for (const { id, expected, incorrect } of removalAndBadgeCases) {
     }
   });
 }
+
+const quantityCases = [
+  { id: "B07", expected: "$7.50", incorrect: "$2.50" },
+  { id: "B08", expected: "10", incorrect: "1" },
+  { id: "B09", expected: "1", incorrect: "2" },
+] as const;
+
+for (const { id, expected, incorrect } of quantityCases) {
+  test(id + " reproduces only in Buggy mode", async ({ page }) => {
+    for (const mode of ["buggy", "fixed"] as const) {
+      await page.goto("/");
+      await page.getByLabel(id, { exact: true }).selectOption(mode);
+      await page.getByRole("button", { name: "Reset cart and start session" }).click();
+
+      const addNotebook = page.getByRole("button", { name: "Add Notebook" });
+      const addPen = page.getByRole("button", { name: "Add Pen" });
+      const pen = page.getByLabel("Pen Quantity");
+      const notebook = page.getByLabel("Notebook Quantity");
+
+      if (id === "B07") {
+        await addNotebook.click();
+        await addPen.click();
+        await pen.fill("3");
+        await pen.press("Tab");
+        await expect(page.locator("#cart-total")).toHaveText("$17.50");
+      } else if (id === "B08") {
+        await addPen.click();
+        await pen.fill("10");
+        await pen.press("Tab");
+      } else {
+        await addNotebook.click();
+        await notebook.fill("2");
+        await notebook.press("Tab");
+        await expect(notebook).toHaveValue("2");
+        await page.getByRole("button", { name: "Remove Notebook" }).click();
+        await expect(notebook).toBeHidden();
+        await addNotebook.click();
+      }
+
+      let actual: string;
+      if (id === "B07") {
+        actual = await page.locator("#amount-pen").innerText();
+      } else {
+        actual = await (id === "B08" ? pen : notebook).inputValue();
+      }
+      if (mode === "buggy") {
+        expect(actual).toBe(incorrect);
+        expect(actual).not.toBe(expected);
+      } else {
+        expect(actual).toBe(expected);
+      }
+    }
+  });
+}
+
+test("B10 throws during empty checkout only in Buggy mode", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  for (const mode of ["buggy", "fixed"] as const) {
+    await page.goto("/");
+    await page.getByLabel("B10", { exact: true }).selectOption(mode);
+    await page.getByRole("button", { name: "Reset cart and start session" }).click();
+    await page.getByRole("button", { name: "Add Pen" }).click();
+    await page.getByRole("button", { name: "Remove Pen" }).click();
+
+    errors.length = 0;
+    const status = page.locator("#checkout-status");
+    await page.getByRole("button", { name: "Checkout" }).click();
+    if (mode === "buggy") {
+      await expect.poll(() => errors).toContain("Cannot check out an empty cart");
+      await expect(status).toBeEmpty();
+    } else {
+      await expect(status).toHaveText("Cart is empty");
+      expect(errors).toEqual([]);
+    }
+  }
+});

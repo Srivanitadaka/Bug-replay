@@ -9,3 +9,4 @@
 | 2026-12-11 | Build | Add independent bug switches and session reset | GPT-6.2 Sol | Medium | Add demo session controls and verify the mode lock | Reset and mode checks passed, all eight tests and build passed | PR #3 |
 | 2026-12-11 | Build | Implement B01–B03 | GPT-6.2 Sol | Medium | Implement and verify three switchable cart bugs | All three cases verified in both modes, all eleven tests and build passed | PR #3 |
 | 2026-12-11 | Build | Implement B04–B06 | GPT-6.2 Sol | Medium | Verify switchable badge and removal bugs | All three cases verified in both modes, all fourteen tests and build passed | PR #3 |
+| 2026-12-11 | Build | Implement B07–B10 | GPT-6.2 Sol | Medium | Verify switchable line amount, quantity, and checkout bugs | All four cases verified in both modes, all eighteen tests and build passed | PR #3 |

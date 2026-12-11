@@ -40,7 +40,7 @@ const lines = products.map((product) => {
   removeButton.textContent = "Remove " + product.name;
   cartLines.append(row);
 
-  const line = { product, quantity: 0, row, input, amount, addButton };
+  const line = { product, quantity: 0, removedQuantity: 0, row, input, amount, addButton };
 
   function setQuantity(quantity: number, displayUpdate?: CartDisplayUpdate) {
     line.quantity = quantity;
@@ -52,14 +52,23 @@ const lines = products.map((product) => {
     // B02 ignores a repeat click on Add Pen.
     if (product.id === "pen" && line.quantity > 0 && isBuggy("b02")) return;
     lastAddedProduct = product;
+    // B09 restores the removed Notebook quantity on the next add.
+    if (product.id === "notebook" && line.quantity === 0 && isBuggy("b09")) {
+      setQuantity(line.removedQuantity || 1);
+      return;
+    }
     setQuantity(line.quantity + 1);
   });
   input.addEventListener("change", () => {
-    const quantity = parseQuantity(input.value);
-    if (quantity === undefined) {
+    const enteredQuantity = parseQuantity(input.value);
+    if (enteredQuantity === undefined) {
       input.value = String(line.quantity);
       return;
     }
+    // B08 keeps just the first digit of a valid Pen quantity.
+    const quantity = product.id === "pen" && isBuggy("b08")
+      ? Number(String(enteredQuantity)[0])
+      : enteredQuantity;
     // B01 leaves the displayed total unchanged after a Notebook edit.
     // B04 leaves the count unchanged after a decrease in Pen quantity.
     setQuantity(quantity, {
@@ -68,6 +77,7 @@ const lines = products.map((product) => {
     });
   });
   removeButton.addEventListener("click", () => {
+    line.removedQuantity = line.quantity;
     const willBeEmpty = lines.every((other) => other === line || other.quantity === 0);
     // B05 keeps Notebook in the displayed total. B06 keeps the badge on an empty cart.
     setQuantity(0, {
@@ -89,7 +99,9 @@ function renderCart({ updateTotal = true, updateCount = true }: CartDisplayUpdat
     if (product === lastAddedProduct && quantity > 0) lastAddedAmount = lineAmount;
     row.hidden = quantity === 0;
     if (input.value !== String(quantity)) input.value = String(quantity);
-    amount.textContent = formatAmount(lineAmount);
+    // B07 shows the Pen unit price in place of its line amount.
+    const displayedAmount = product.id === "pen" && isBuggy("b07") ? product.priceInCents : lineAmount;
+    amount.textContent = formatAmount(displayedAmount);
     addButton.disabled = quantity === 99;
   }
   if (updateCount) cartCount.textContent = String(items);
@@ -101,7 +113,11 @@ function renderCart({ updateTotal = true, updateCount = true }: CartDisplayUpdat
 }
 
 checkout.addEventListener("click", () => {
-  checkoutStatus.textContent = lines.some((line) => line.quantity > 0)
+  const hasItems = lines.some((line) => line.quantity > 0);
+  if (!hasItems && isBuggy("b10")) {
+    throw new Error("Cannot check out an empty cart");
+  }
+  checkoutStatus.textContent = hasItems
     ? "Cart is ready for checkout"
     : emptyCartStatus;
 });
@@ -140,6 +156,7 @@ resetCart.addEventListener("click", () => {
   lastAddedProduct = undefined;
   for (const line of lines) {
     line.quantity = 0;
+    line.removedQuantity = 0;
   }
   checkoutStatus.textContent = "";
   renderCart();
