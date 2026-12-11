@@ -2,6 +2,8 @@ import {
   bugCaseIds, cartCountTarget, cartProducts, cartTotalTarget, checkoutStatusTarget, checkoutTarget,
   emptyCartStatus, emptyCheckoutError, formatAmount, parseQuantity, readyCheckoutStatus,
 } from "./fixture";
+import type { ReportV1 } from "./report";
+import { readEnvironment } from "./trace";
 
 const productList = document.querySelector("#products")!;
 const cartLines = document.querySelector("#cart-lines")!;
@@ -11,6 +13,15 @@ const cartTotal = document.querySelector("#" + cartTotalTarget)!;
 const cartEmpty = document.querySelector("#cart-empty")!;
 const checkout = document.querySelector("#" + checkoutTarget)!;
 const checkoutStatus = document.querySelector("#" + checkoutStatusTarget)!;
+
+const tracePreview = document.querySelector("#session-trace")!;
+let trace: Pick<ReportV1, "environment" | "actions"> | undefined;
+
+function recordAction(action: ReportV1["actions"][number]) {
+  if (!bugModes.disabled || !trace) return;
+  trace.actions.push(action);
+  tracePreview.textContent = JSON.stringify(trace, null, 2);
+}
 
 let lastAddedProduct: (typeof cartProducts)[number] | undefined;
 
@@ -52,6 +63,7 @@ const lines = cartProducts.map((product) => {
   }
 
   addButton.addEventListener("click", () => {
+    recordAction({ kind: "click", targetId: product.addTarget });
     // B02 ignores a repeat click on Add Pen.
     if (product.id === "pen" && line.quantity > 0 && isBuggy("b02")) return;
     lastAddedProduct = product;
@@ -68,6 +80,10 @@ const lines = cartProducts.map((product) => {
       input.value = String(line.quantity);
       return;
     }
+    if (input.type !== "password") {
+      const value = input.hasAttribute("data-replay-safe") ? String(enteredQuantity) : null;
+      recordAction({ kind: "edit", targetId: product.quantityTarget, value });
+    }
     // B08 keeps just the first digit of a valid Pen quantity.
     const quantity = product.id === "pen" && isBuggy("b08")
       ? Number(String(enteredQuantity)[0])
@@ -80,6 +96,7 @@ const lines = cartProducts.map((product) => {
     });
   });
   removeButton.addEventListener("click", () => {
+    recordAction({ kind: "click", targetId: product.removeTarget });
     line.removedQuantity = line.quantity;
     const willBeEmpty = lines.every((other) => other === line || other.quantity === 0);
     // B05 keeps Notebook in the displayed total. B06 keeps the badge on an empty cart.
@@ -116,6 +133,7 @@ function renderCart({ updateTotal = true, updateCount = true }: CartDisplayUpdat
 }
 
 checkout.addEventListener("click", () => {
+  recordAction({ kind: "click", targetId: checkoutTarget });
   const hasItems = lines.some((line) => line.quantity > 0);
   if (!hasItems && isBuggy("b10")) {
     throw new Error(emptyCheckoutError.message);
@@ -162,6 +180,8 @@ resetCart.addEventListener("click", () => {
   }
   checkoutStatus.textContent = "";
   renderCart();
+  trace = { environment: readEnvironment(window), actions: [] };
+  tracePreview.textContent = JSON.stringify(trace, null, 2);
   setSessionActive(true);
 });
 

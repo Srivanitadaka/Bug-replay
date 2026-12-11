@@ -304,3 +304,53 @@ test("the page links to a favicon that the dev server serves", async ({ page, re
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toMatch(/^image\//);
 });
+
+test("a session records its environment and ordered committed actions, then clears on reset", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/");
+
+  const reset = page.getByRole("button", { name: "Reset cart and start session" });
+  const addPen = page.getByRole("button", { name: "Add Pen" });
+  const pen = page.getByLabel("Pen Quantity");
+  await addPen.click();
+  await page.getByLabel("B08", { exact: true }).selectOption("buggy");
+  await reset.click();
+  await page.getByText("Session trace", { exact: true }).click();
+
+  const preview = page.locator("#session-trace");
+  const readTrace = async () => JSON.parse(await preview.innerText());
+  const initial = await readTrace();
+  const screen = await page.evaluate(() => ({ width: window.screen.width, height: window.screen.height }));
+  expect(initial).toEqual({
+    environment: {
+      browserFamily: "Chrome",
+      browserVersion: expect.stringMatching(/^\d+(\.\d+)+$/),
+      screenWidth: screen.width,
+      screenHeight: screen.height,
+      viewportWidth: 1024,
+      viewportHeight: 700,
+    },
+    actions: [],
+  });
+
+  await page.getByRole("button", { name: "Add Notebook" }).click();
+  await addPen.click();
+  await pen.fill("10");
+  expect((await readTrace()).actions).toEqual([
+    { kind: "click", targetId: "add-notebook" },
+    { kind: "click", targetId: "add-pen" },
+  ]);
+  await pen.press("Tab");
+  await expect(pen).toHaveValue("1");
+  expect((await readTrace()).actions).toEqual([
+    { kind: "click", targetId: "add-notebook" },
+    { kind: "click", targetId: "add-pen" },
+    { kind: "edit", targetId: "quantity-pen", value: "10" },
+  ]);
+
+  await reset.click();
+  expect(await readTrace()).toEqual(initial);
+  await page.getByRole("button", { name: "End session" }).click();
+  await addPen.click();
+  expect(await readTrace()).toEqual(initial);
+});
