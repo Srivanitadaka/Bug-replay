@@ -116,3 +116,48 @@ test("reset clears the cart and preserves and locks bug modes for the session", 
   await first.selectOption("fixed");
   await expect(last).toHaveValue("buggy");
 });
+
+const bugCases = [
+  { id: "B01", expected: "$30.00", incorrect: "$10.00" },
+  { id: "B02", expected: "2", incorrect: "1" },
+  { id: "B03", expected: "$12.50", incorrect: "$2.50" },
+] as const;
+
+for (const { id, expected, incorrect } of bugCases) {
+  test(id + " reproduces only in Buggy mode", async ({ page }) => {
+    for (const mode of ["buggy", "fixed"] as const) {
+      await page.goto("/");
+      await page.getByLabel(id, { exact: true }).selectOption(mode);
+      await page.getByRole("button", { name: "Reset cart and start session" }).click();
+
+      const addNotebook = page.getByRole("button", { name: "Add Notebook" });
+      const addPen = page.getByRole("button", { name: "Add Pen" });
+      const penQuantity = page.getByLabel("Pen Quantity");
+      const total = page.locator("#cart-total");
+
+      if (id === "B01") {
+        await addNotebook.click();
+        const quantity = page.getByLabel("Notebook Quantity");
+        await quantity.fill("3");
+        await quantity.press("Tab");
+        await expect(quantity).toHaveValue("3");
+        await expect(page.locator("#amount-notebook")).toHaveText("$30.00");
+      } else if (id === "B02") {
+        await addPen.click();
+        await addPen.click();
+      } else {
+        await addNotebook.click();
+        await addPen.click();
+        await expect(page.locator("#cart-count")).toHaveText("2");
+      }
+
+      const actual = id === "B02" ? await penQuantity.inputValue() : await total.innerText();
+      if (mode === "buggy") {
+        expect(actual).toBe(incorrect);
+        expect(actual).not.toBe(expected);
+      } else {
+        expect(actual).toBe(expected);
+      }
+    }
+  });
+}

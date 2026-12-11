@@ -9,6 +9,12 @@ const cartEmpty = document.querySelector("#cart-empty")!;
 const checkout = document.querySelector("#checkout")!;
 const checkoutStatus = document.querySelector("#checkout-status")!;
 
+let lastAddedProduct: (typeof products)[number] | undefined;
+
+function isBuggy(caseId: string): boolean {
+  return document.querySelector<HTMLSelectElement>("#mode-" + caseId)?.value === "buggy";
+}
+
 const lines = products.map((product) => {
   const productRow = document.createElement("li");
   const addButton = document.createElement("button");
@@ -31,39 +37,50 @@ const lines = products.map((product) => {
 
   const line = { product, quantity: 0, row, input, amount, addButton };
 
-  function setQuantity(quantity: number) {
+  function setQuantity(quantity: number, updateTotal = true) {
     line.quantity = quantity;
     checkoutStatus.textContent = "";
-    renderCart();
+    renderCart(updateTotal);
   }
 
-  addButton.addEventListener("click", () => setQuantity(line.quantity + 1));
+  addButton.addEventListener("click", () => {
+    // B02 ignores a repeat click on Add Pen.
+    if (product.id === "pen" && line.quantity > 0 && isBuggy("b02")) return;
+    lastAddedProduct = product;
+    setQuantity(line.quantity + 1);
+  });
   input.addEventListener("change", () => {
     const quantity = parseQuantity(input.value);
     if (quantity === undefined) {
       input.value = String(line.quantity);
       return;
     }
-    setQuantity(quantity);
+    // B01 leaves the displayed total unchanged after a Notebook edit.
+    setQuantity(quantity, product.id !== "notebook" || !isBuggy("b01"));
   });
   removeButton.addEventListener("click", () => setQuantity(0));
   return line;
 });
 
-function renderCart() {
+function renderCart(updateTotal = true) {
   let items = 0;
   let total = 0;
+  let lastAddedAmount: number | undefined;
   for (const { product, quantity, row, input, amount, addButton } of lines) {
     const lineAmount = product.priceInCents * quantity;
     items += quantity;
     total += lineAmount;
+    if (product === lastAddedProduct && quantity > 0) lastAddedAmount = lineAmount;
     row.hidden = quantity === 0;
     if (input.value !== String(quantity)) input.value = String(quantity);
     amount.textContent = formatAmount(lineAmount);
     addButton.disabled = quantity === 99;
   }
   cartCount.textContent = String(items);
-  cartTotal.textContent = formatAmount(total);
+  if (updateTotal) {
+    // B03 displays only the line amount of the last product added.
+    cartTotal.textContent = formatAmount(isBuggy("b03") ? lastAddedAmount ?? total : total);
+  }
   cartEmpty.textContent = items === 0 ? emptyCartStatus : "";
 }
 
@@ -104,6 +121,7 @@ function setSessionActive(active: boolean) {
 }
 
 resetCart.addEventListener("click", () => {
+  lastAddedProduct = undefined;
   for (const line of lines) {
     line.quantity = 0;
   }
