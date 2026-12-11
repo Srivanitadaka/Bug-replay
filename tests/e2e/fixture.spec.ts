@@ -296,3 +296,11 @@ test("B10 throws during empty checkout only in Buggy mode", async ({ page }) => 
     }
   }
 });
+
+test("the page links to a favicon that the dev server serves", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.ico");
+  const response = await request.get("/favicon.ico");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toMatch(/^image\//);
+});

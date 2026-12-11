@@ -1,15 +1,18 @@
-import { emptyCartStatus, formatAmount, parseQuantity, products } from "./fixture";
+import {
+  bugCaseIds, cartCountTarget, cartProducts, cartTotalTarget, checkoutStatusTarget, checkoutTarget,
+  emptyCartStatus, emptyCheckoutError, formatAmount, parseQuantity, readyCheckoutStatus,
+} from "./fixture";
 
 const productList = document.querySelector("#products")!;
 const cartLines = document.querySelector("#cart-lines")!;
 const lineTemplate = document.querySelector<HTMLTemplateElement>("#cart-line")!;
-const cartCount = document.querySelector("#cart-count")!;
-const cartTotal = document.querySelector("#cart-total")!;
+const cartCount = document.querySelector("#" + cartCountTarget)!;
+const cartTotal = document.querySelector("#" + cartTotalTarget)!;
 const cartEmpty = document.querySelector("#cart-empty")!;
-const checkout = document.querySelector("#checkout")!;
-const checkoutStatus = document.querySelector("#checkout-status")!;
+const checkout = document.querySelector("#" + checkoutTarget)!;
+const checkoutStatus = document.querySelector("#" + checkoutStatusTarget)!;
 
-let lastAddedProduct: (typeof products)[number] | undefined;
+let lastAddedProduct: (typeof cartProducts)[number] | undefined;
 
 function isBuggy(caseId: string): boolean {
   return document.querySelector<HTMLSelectElement>("#mode-" + caseId)?.value === "buggy";
@@ -20,10 +23,10 @@ type CartDisplayUpdate = {
   updateCount?: boolean;
 };
 
-const lines = products.map((product) => {
+const lines = cartProducts.map((product) => {
   const productRow = document.createElement("li");
   const addButton = document.createElement("button");
-  addButton.id = "add-" + product.id;
+  addButton.id = product.addTarget;
   addButton.type = "button";
   addButton.textContent = "Add " + product.name;
   productRow.append(formatAmount(product.priceInCents) + " ", addButton);
@@ -33,10 +36,10 @@ const lines = products.map((product) => {
   const input = row.querySelector("input")!;
   const amount = row.querySelector("output")!;
   const removeButton = row.querySelector("button")!;
-  input.id = "quantity-" + product.id;
+  input.id = product.quantityTarget;
   row.querySelector("label")!.prepend(product.name + " ");
-  amount.id = "amount-" + product.id;
-  removeButton.id = "remove-" + product.id;
+  amount.id = product.amountTarget;
+  removeButton.id = product.removeTarget;
   removeButton.textContent = "Remove " + product.name;
   cartLines.append(row);
 
@@ -115,10 +118,10 @@ function renderCart({ updateTotal = true, updateCount = true }: CartDisplayUpdat
 checkout.addEventListener("click", () => {
   const hasItems = lines.some((line) => line.quantity > 0);
   if (!hasItems && isBuggy("b10")) {
-    throw new Error("Cannot check out an empty cart");
+    throw new Error(emptyCheckoutError.message);
   }
   checkoutStatus.textContent = hasItems
-    ? "Cart is ready for checkout"
+    ? readyCheckoutStatus
     : emptyCartStatus;
 });
 
@@ -130,8 +133,7 @@ const sessionStatus = document.querySelector("#session-status")!;
 const resetCart = document.querySelector("#reset-cart")!;
 const endSession = document.querySelector<HTMLButtonElement>("#end-session")!;
 
-for (let number = 1; number <= 10; number++) {
-  const caseId = "B" + String(number).padStart(2, "0");
+for (const caseId of bugCaseIds) {
   const row = document.createElement("li");
   const label = document.createElement("label");
   const mode = document.createElement("select");
