@@ -74,3 +74,43 @@ checkout.addEventListener("click", () => {
 });
 
 renderCart();
+
+const bugModes = document.querySelector<HTMLFieldSetElement>("#bug-modes")!;
+const bugSwitches = document.querySelector("#bug-switches")!;
+const sessionStatus = document.querySelector("#session-status")!;
+const resetCart = document.querySelector("#reset-cart")!;
+const endSession = document.querySelector<HTMLButtonElement>("#end-session")!;
+
+for (let number = 1; number <= 10; number++) {
+  const caseId = "B" + String(number).padStart(2, "0");
+  const row = document.createElement("li");
+  const label = document.createElement("label");
+  const mode = document.createElement("select");
+  mode.id = "mode-" + caseId.toLowerCase();
+  mode.add(new Option("Fixed", "fixed"));
+  mode.add(new Option("Buggy", "buggy"));
+  label.htmlFor = mode.id;
+  label.textContent = caseId + " ";
+  row.append(label, mode);
+  bugSwitches.append(row);
+}
+
+function setSessionActive(active: boolean) {
+  bugModes.disabled = active;
+  endSession.disabled = !active;
+  sessionStatus.textContent = active
+    ? "Session active. Bug switches are locked."
+    : "Choose bug modes before starting a session.";
+}
+
+resetCart.addEventListener("click", () => {
+  for (const line of lines) {
+    line.quantity = 0;
+  }
+  checkoutStatus.textContent = "";
+  renderCart();
+  setSessionActive(true);
+});
+
+endSession.addEventListener("click", () => setSessionActive(false));
+setSessionActive(false);

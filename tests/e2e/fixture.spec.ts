@@ -60,3 +60,59 @@ test("empty checkout shows a status without errors", async ({ page }) => {
   await expect(page.locator("#cart-total")).toHaveText("$0.00");
   expect(errors).toEqual([]);
 });
+
+test("bug switches default to fixed and change independently", async ({ page }) => {
+  await page.goto("/");
+  const switches = page.getByRole("group", { name: "Bug switches" }).getByRole("combobox");
+  await expect(switches).toHaveCount(10);
+
+  for (const mode of await switches.all()) {
+    await expect(mode).toHaveValue("fixed");
+    await mode.selectOption("buggy");
+    await expect(mode).toHaveValue("buggy");
+    await expect.poll(() => switches.evaluateAll(
+      (controls) => controls.filter((control) => (control as HTMLSelectElement).value === "buggy").length,
+    )).toBe(1);
+    await mode.selectOption("fixed");
+  }
+});
+
+test("reset clears the cart and preserves and locks bug modes for the session", async ({ page }) => {
+  await page.goto("/");
+  const first = page.getByLabel("B01", { exact: true });
+  const last = page.getByLabel("B10", { exact: true });
+  await first.selectOption("buggy");
+  await last.selectOption("buggy");
+  await page.getByRole("button", { name: "Add Notebook" }).click();
+  await page.getByRole("button", { name: "Add Pen" }).click();
+  await page.getByRole("button", { name: "Checkout" }).click();
+  await expect(page.locator("#checkout-status")).not.toBeEmpty();
+
+  const reset = page.getByRole("button", { name: "Reset cart and start session" });
+  await reset.click();
+  await expect(page.locator("#cart-count")).toHaveText("0");
+  await expect(page.locator("#cart-total")).toHaveText("$0.00");
+  await expect(page.locator("#checkout-status")).toBeEmpty();
+  await expect(page.getByLabel("Notebook Quantity")).toBeHidden();
+  await expect(page.getByLabel("Pen Quantity")).toBeHidden();
+
+  const switches = page.getByRole("group", { name: "Bug switches" }).getByRole("combobox");
+  for (const mode of await switches.all()) {
+    await expect(mode).toBeDisabled();
+  }
+  await expect(first).toHaveValue("buggy");
+  await expect(last).toHaveValue("buggy");
+
+  await page.getByRole("button", { name: "Add Pen" }).click();
+  await expect(page.locator("#cart-count")).toHaveText("1");
+  await reset.click();
+  await expect(page.locator("#cart-count")).toHaveText("0");
+  await expect(last).toBeDisabled();
+  await expect(last).toHaveValue("buggy");
+
+  await page.getByRole("button", { name: "End session" }).click();
+  await expect(first).toBeEnabled();
+  await expect(last).toBeEnabled();
+  await first.selectOption("fixed");
+  await expect(last).toHaveValue("buggy");
+});

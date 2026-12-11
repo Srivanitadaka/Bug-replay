@@ -16,6 +16,16 @@
   <body>
     <main>
       <h1>Shop cart demo</h1>
+      <section aria-labelledby="demo-setup-heading">
+        <h2 id="demo-setup-heading">Demo setup</h2>
+        <fieldset id="bug-modes">
+          <legend>Bug switches</legend>
+          <ul id="bug-switches"></ul>
+        </fieldset>
+        <p id="session-status" role="status"></p>
+        <button type="button" id="reset-cart">Reset cart and start session</button>
+        <button type="button" id="end-session" disabled>End session</button>
+      </section>
       <section aria-labelledby="products-heading">
         <h2 id="products-heading">Products</h2>
         <ul id="products"></ul>
