@@ -15,6 +15,11 @@ function isBuggy(caseId: string): boolean {
   return document.querySelector<HTMLSelectElement>("#mode-" + caseId)?.value === "buggy";
 }
 
+type CartDisplayUpdate = {
+  updateTotal?: boolean;
+  updateCount?: boolean;
+};
+
 const lines = products.map((product) => {
   const productRow = document.createElement("li");
   const addButton = document.createElement("button");
@@ -37,10 +42,10 @@ const lines = products.map((product) => {
 
   const line = { product, quantity: 0, row, input, amount, addButton };
 
-  function setQuantity(quantity: number, updateTotal = true) {
+  function setQuantity(quantity: number, displayUpdate?: CartDisplayUpdate) {
     line.quantity = quantity;
     checkoutStatus.textContent = "";
-    renderCart(updateTotal);
+    renderCart(displayUpdate);
   }
 
   addButton.addEventListener("click", () => {
@@ -56,13 +61,24 @@ const lines = products.map((product) => {
       return;
     }
     // B01 leaves the displayed total unchanged after a Notebook edit.
-    setQuantity(quantity, product.id !== "notebook" || !isBuggy("b01"));
+    // B04 leaves the count unchanged after a decrease in Pen quantity.
+    setQuantity(quantity, {
+      updateTotal: product.id !== "notebook" || !isBuggy("b01"),
+      updateCount: product.id !== "pen" || quantity >= line.quantity || !isBuggy("b04"),
+    });
   });
-  removeButton.addEventListener("click", () => setQuantity(0));
+  removeButton.addEventListener("click", () => {
+    const willBeEmpty = lines.every((other) => other === line || other.quantity === 0);
+    // B05 keeps Notebook in the displayed total. B06 keeps the badge on an empty cart.
+    setQuantity(0, {
+      updateTotal: product.id !== "notebook" || !isBuggy("b05"),
+      updateCount: !willBeEmpty || !isBuggy("b06"),
+    });
+  });
   return line;
 });
 
-function renderCart(updateTotal = true) {
+function renderCart({ updateTotal = true, updateCount = true }: CartDisplayUpdate = {}) {
   let items = 0;
   let total = 0;
   let lastAddedAmount: number | undefined;
@@ -76,7 +92,7 @@ function renderCart(updateTotal = true) {
     amount.textContent = formatAmount(lineAmount);
     addButton.disabled = quantity === 99;
   }
-  cartCount.textContent = String(items);
+  if (updateCount) cartCount.textContent = String(items);
   if (updateTotal) {
     // B03 displays only the line amount of the last product added.
     cartTotal.textContent = formatAmount(isBuggy("b03") ? lastAddedAmount ?? total : total);

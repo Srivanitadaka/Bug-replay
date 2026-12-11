@@ -161,3 +161,57 @@ for (const { id, expected, incorrect } of bugCases) {
     }
   });
 }
+
+const removalAndBadgeCases = [
+  { id: "B04", expected: "2", incorrect: "4" },
+  { id: "B05", expected: "$2.50", incorrect: "$12.50" },
+  { id: "B06", expected: "0", incorrect: "1" },
+] as const;
+
+for (const { id, expected, incorrect } of removalAndBadgeCases) {
+  test(id + " reproduces only in Buggy mode", async ({ page }) => {
+    for (const mode of ["buggy", "fixed"] as const) {
+      await page.goto("/");
+      await page.getByLabel(id, { exact: true }).selectOption(mode);
+      await page.getByRole("button", { name: "Reset cart and start session" }).click();
+
+      const addNotebook = page.getByRole("button", { name: "Add Notebook" });
+      const addPen = page.getByRole("button", { name: "Add Pen" });
+      const count = page.locator("#cart-count");
+      const total = page.locator("#cart-total");
+
+      if (id === "B04") {
+        await addPen.click();
+        const quantity = page.getByLabel("Pen Quantity");
+        await quantity.fill("4");
+        await quantity.press("Tab");
+        await expect(count).toHaveText("4");
+        await quantity.fill("2");
+        await quantity.press("Tab");
+        await expect(total).toHaveText("$5.00");
+      } else if (id === "B05") {
+        await addNotebook.click();
+        await addPen.click();
+        await expect(total).toHaveText("$12.50");
+        await page.getByRole("button", { name: "Remove Notebook" }).click();
+        await expect(page.getByLabel("Notebook Quantity")).toBeHidden();
+        await expect(count).toHaveText("1");
+      } else {
+        await addPen.click();
+        await expect(count).toHaveText("1");
+        await page.getByRole("button", { name: "Remove Pen" }).click();
+        await expect(page.getByText("Cart is empty", { exact: true })).toBeVisible();
+        await expect(count).toBeVisible();
+        await expect(total).toHaveText("$0.00");
+      }
+
+      const actual = await (id === "B05" ? total : count).innerText();
+      if (mode === "buggy") {
+        expect(actual).toBe(incorrect);
+        expect(actual).not.toBe(expected);
+      } else {
+        expect(actual).toBe(expected);
+      }
+    }
+  });
+}
