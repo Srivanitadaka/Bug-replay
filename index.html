@@ -4,12 +4,40 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bug Replay</title>
+    <style>
+      body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
+      section { border-top: 1px solid #d1d5db; padding-block: 1rem; }
+      button, input { font: inherit; }
+      input { width: 4ch; }
+      li { margin-block: 0.75rem; }
+      #checkout-status { display: block; min-height: 1.5em; }
+    </style>
   </head>
   <body>
     <main>
       <h1>Shop cart demo</h1>
-      <p id="cart-status"></p>
+      <section aria-labelledby="products-heading">
+        <h2 id="products-heading">Products</h2>
+        <ul id="products"></ul>
+      </section>
+      <section aria-labelledby="cart-heading">
+        <h2 id="cart-heading">Cart</h2>
+        <p>Items: <output id="cart-count">0</output></p>
+        <p id="cart-empty"></p>
+        <ul id="cart-lines"></ul>
+        <p>Total: <output id="cart-total">$0.00</output></p>
+        <button type="button" id="checkout">Checkout</button>
+        <p id="checkout-status-label">Checkout status</p>
+        <output id="checkout-status" aria-labelledby="checkout-status-label"></output>
+      </section>
     </main>
+    <template id="cart-line">
+      <li hidden>
+        <label>Quantity <input type="text" inputmode="numeric" data-replay-safe autocomplete="off"></label>
+        <output></output>
+        <button type="button"></button>
+      </li>
+    </template>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

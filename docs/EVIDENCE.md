@@ -5,3 +5,4 @@
 | 2026-12-11 | Understand | Write problem statement | GPT-6.2 Sol | Medium | Writing task with some judgement | docs/problem.md created, assumptions labelled | PR #1 |
 | 2026-12-11 | Plan | Write spec and tasks | GPT-6.2 Astra | Light | Stronger model for design decisions that affect later work | Created v1 spec and ordered tasks with checks | PR #2 |
 | 2026-12-11 | Build | Set up browser-only app and test runners | GPT-6.2 Sol | Medium | Wire up the app, build, and test runners | Fixture page loads, build and both smoke tests passed | PR #3 |
+| 2026-12-11 | Build | Build the fixed cart fixture | GPT-6.2 Sol | Medium | Implement the cart and verify its browser behavior | Cart and Checkout checks passed, all six tests and build passed | PR #3 |
