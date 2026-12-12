@@ -12,3 +12,5 @@
 | 2026-12-11 | Build | Implement B07–B10 | GPT-6.2 Sol | Medium | Verify switchable line amount, quantity, and checkout bugs | All four cases verified in both modes, all eighteen tests and build passed | PR #3 |
 | 2026-12-11 | Build | Define the v1 report validator and fixture catalog | GPT-6.2 Sol | Medium | Validate report data against the demo catalog | Validator checks passed, favicon served, all 34 tests and build passed | PR #3 |
 | 2026-12-11 | Build | Capture environment and ordered cart actions | GPT-6.2 Sol | Medium | Verify the session trace and reset behavior | Environment, action order, typed quantity, and reset verified, all 35 tests and build passed | PR #3 |
+| 2026-12-12 | Build | Apply capture-time privacy rules and record console error codes | GPT-6.2 Sol | Medium | Verify capture with synthetic private values and browser errors | Privacy checks, all 36 tests, and build passed | PR #3 |
+| 2026-12-12 | Build | Add expectation marking and Report bug download | GPT-6.2 Sol | Medium | Verify marked values and local report export | Total and blank checkout reports validated, all 38 tests and build passed | PR #3 |

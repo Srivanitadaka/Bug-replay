@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { validateReport } from "../../src/report";
 
 test("the dev server shows the shop cart fixture", async ({ page }) => {
   await page.goto("/");
@@ -331,6 +332,7 @@ test("a session records its environment and ordered committed actions, then clea
       viewportHeight: 700,
     },
     actions: [],
+    errors: [],
   });
 
   await page.getByRole("button", { name: "Add Notebook" }).click();
@@ -353,4 +355,132 @@ test("a session records its environment and ordered committed actions, then clea
   await page.getByRole("button", { name: "End session" }).click();
   await addPen.click();
   expect(await readTrace()).toEqual(initial);
+});
+
+test("capture masks private inputs and drops passwords and raw error details", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("B10", { exact: true }).selectOption("buggy");
+  const reset = page.getByRole("button", { name: "Reset cart and start session" });
+  await reset.click();
+  await page.getByText("Session trace", { exact: true }).click();
+  await page.getByRole("button", { name: "Add Pen" }).click();
+
+  const pen = page.locator("#quantity-pen");
+  await pen.evaluate((input) => input.removeAttribute("data-replay-safe"));
+  await pen.fill("private-input-sentinel");
+  await pen.press("Tab");
+  await pen.evaluate((input) => {
+    input.setAttribute("type", "password");
+    input.setAttribute("data-replay-safe", "");
+  });
+  await pen.fill("password-input-sentinel");
+  await pen.press("Tab");
+
+  await page.evaluate(() => console.error("console-message-sentinel", { detail: "console-argument-sentinel" }));
+  await page.getByRole("button", { name: "Remove Pen" }).click();
+  await page.getByRole("button", { name: "Checkout" }).click();
+
+  const preview = page.locator("#session-trace");
+  const readTrace = async () => JSON.parse(await preview.innerText());
+  await expect.poll(async () => (await readTrace()).errors).toEqual([
+    { afterAction: 2, code: "unknown-error" },
+    { afterAction: 4, code: "empty-cart-checkout" },
+  ]);
+  expect((await readTrace()).actions).toEqual([
+    { kind: "click", targetId: "add-pen" },
+    { kind: "edit", targetId: "quantity-pen", value: null },
+    { kind: "click", targetId: "remove-pen" },
+    { kind: "click", targetId: "checkout" },
+  ]);
+  await expect(preview).not.toContainText(/sentinel|Cannot check out an empty cart/);
+
+  await reset.click();
+  expect((await readTrace()).errors).toEqual([]);
+  await page.getByRole("button", { name: "End session" }).click();
+  await page.evaluate(() => console.error("inactive-error-sentinel"));
+  expect((await readTrace()).errors).toEqual([]);
+});
+
+test("mark and correct a total, invalidate it on edit, and download a valid report", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("B01", { exact: true }).selectOption("buggy");
+  await page.getByRole("button", { name: "Reset cart and start session" }).click();
+  await page.getByRole("button", { name: "Add Notebook" }).click();
+  await page.getByText("Session trace", { exact: true }).click();
+
+  const quantity = page.getByLabel("Notebook Quantity");
+  await quantity.fill("2");
+  await quantity.press("Tab");
+  const target = page.getByLabel("Mark expected result");
+  const expected = page.getByLabel("Expected value");
+  const reportButton = page.getByRole("button", { name: "Report bug" });
+  const preview = page.locator("#session-trace");
+  const beforeMark = await preview.innerText();
+  await target.selectOption("cart-total");
+  await expect(page.locator("#report-observed")).toHaveText("$10.00");
+  await expected.fill("bad value");
+  await expect(reportButton).toBeDisabled();
+  await expected.fill("$20.00");
+  await expect(reportButton).toBeEnabled();
+  await expect(preview).toHaveText(beforeMark);
+
+  await quantity.fill("3");
+  await quantity.press("Tab");
+  await expect(reportButton).toBeDisabled();
+  await expect(target).toHaveValue("");
+  await target.selectOption("cart-total");
+  await expected.fill("$20.00");
+  await expected.fill("$30.00");
+
+  const pendingDownload = page.waitForEvent("download");
+  await reportButton.click();
+  const download = await pendingDownload;
+  expect(download.suggestedFilename()).toBe("bug-replay-report.json");
+  let body = "";
+  for await (const chunk of await download.createReadStream()) body += chunk.toString();
+  const result = validateReport(JSON.parse(body));
+  expect(result).toMatchObject({
+    ok: true,
+    report: {
+      demo: { fixtureId: "empty-cart-v1", buggyCases: ["B01"] },
+      actions: [
+        { kind: "click", targetId: "add-notebook" },
+        { kind: "edit", targetId: "quantity-notebook", value: "2" },
+        { kind: "edit", targetId: "quantity-notebook", value: "3" },
+      ],
+      expectation: { targetId: "cart-total", observed: "$10.00", expected: "$30.00" },
+    },
+  });
+  const frozen = await preview.innerText();
+  await page.getByRole("button", { name: "Add Pen" }).click();
+  expect(await preview.innerText()).toBe(frozen);
+});
+
+test("mark a blank checkout status and download its predefined expectation", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("B10", { exact: true }).selectOption("buggy");
+  await page.getByRole("button", { name: "Reset cart and start session" }).click();
+  await page.getByRole("button", { name: "Add Pen" }).click();
+  await page.getByRole("button", { name: "Remove Pen" }).click();
+  await page.getByRole("button", { name: "Checkout", exact: true }).click();
+
+  await page.getByLabel("Mark expected result").selectOption("checkout-status");
+  await expect(page.locator("#report-observed")).toHaveText("(blank)");
+  await page.getByLabel("Expected checkout status").selectOption("Cart is empty");
+  const pendingDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Report bug" }).click();
+  let body = "";
+  for await (const chunk of await (await pendingDownload).createReadStream()) body += chunk.toString();
+  expect(validateReport(JSON.parse(body))).toMatchObject({
+    ok: true,
+    report: {
+      actions: [
+        { kind: "click", targetId: "add-pen" },
+        { kind: "click", targetId: "remove-pen" },
+        { kind: "click", targetId: "checkout" },
+      ],
+      errors: [{ afterAction: 3, code: "empty-cart-checkout" }],
+      expectation: { targetId: "checkout-status", observed: "", expected: "Cart is empty" },
+    },
+  });
 });

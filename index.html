@@ -9,7 +9,7 @@
       body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
       section { border-top: 1px solid #d1d5db; padding-block: 1rem; }
       button, input { font: inherit; }
-      input { width: 4ch; }
+      #cart-lines input { width: 4ch; }
       li { margin-block: 0.75rem; }
       #checkout-status { display: block; min-height: 1.5em; }
     </style>
@@ -40,6 +40,27 @@
         <button type="button" id="checkout">Checkout</button>
         <p id="checkout-status-label">Checkout status</p>
         <output id="checkout-status" aria-labelledby="checkout-status-label"></output>
+      </section>
+      <section aria-labelledby="report-heading">
+        <h2 id="report-heading">Report a bug</h2>
+        <form id="report-form">
+          <label for="report-target">Mark expected result</label>
+          <select id="report-target" disabled></select>
+          <p>Observed: <output id="report-observed" for="report-target"></output></p>
+          <div id="report-number-field" hidden>
+            <label for="report-expected">Expected value</label>
+            <input id="report-expected" type="text" autocomplete="off">
+          </div>
+          <div id="report-checkout-field" hidden>
+            <label for="report-checkout">Expected checkout status</label>
+            <select id="report-checkout">
+              <option value="">Choose expected status</option>
+              <option value="Cart is empty">Cart is empty (no console error)</option>
+            </select>
+          </div>
+          <p id="report-status" role="status"></p>
+          <button type="submit" id="report-bug" disabled>Report bug</button>
+        </form>
       </section>
       <details>
         <summary>Session trace</summary>

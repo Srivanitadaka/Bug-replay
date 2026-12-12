@@ -1,8 +1,9 @@
 import {
   bugCaseIds, cartCountTarget, cartProducts, cartTotalTarget, checkoutStatusTarget, checkoutTarget,
-  emptyCartStatus, emptyCheckoutError, formatAmount, parseQuantity, readyCheckoutStatus,
+  emptyCartStatus, emptyCheckoutError, fixtureId, formatAmount, parseQuantity, readyCheckoutStatus,
 } from "./fixture";
 import type { ReportV1 } from "./report";
+import { setupReportForm } from "./report-form";
 import { readEnvironment } from "./trace";
 
 const productList = document.querySelector("#products")!;
@@ -15,13 +16,22 @@ const checkout = document.querySelector("#" + checkoutTarget)!;
 const checkoutStatus = document.querySelector("#" + checkoutStatusTarget)!;
 
 const tracePreview = document.querySelector("#session-trace")!;
-let trace: Pick<ReportV1, "environment" | "actions"> | undefined;
+let trace: Pick<ReportV1, "environment" | "actions" | "errors"> | undefined;
 
 function recordAction(action: ReportV1["actions"][number]) {
   if (!bugModes.disabled || !trace) return;
+  reportForm.clear(true);
   trace.actions.push(action);
   tracePreview.textContent = JSON.stringify(trace, null, 2);
 }
+
+function recordError(code: ReportV1["errors"][number]["code"]) {
+  if (!bugModes.disabled || !trace) return;
+  trace.errors.push({ afterAction: trace.actions.length, code });
+  tracePreview.textContent = JSON.stringify(trace, null, 2);
+}
+
+class EmptyCheckoutError extends Error {}
 
 let lastAddedProduct: (typeof cartProducts)[number] | undefined;
 
@@ -76,13 +86,16 @@ const lines = cartProducts.map((product) => {
   });
   input.addEventListener("change", () => {
     const enteredQuantity = parseQuantity(input.value);
+    if (input.type !== "password") {
+      if (!input.hasAttribute("data-replay-safe")) {
+        recordAction({ kind: "edit", targetId: product.quantityTarget, value: null });
+      } else if (enteredQuantity !== undefined) {
+        recordAction({ kind: "edit", targetId: product.quantityTarget, value: String(enteredQuantity) });
+      }
+    }
     if (enteredQuantity === undefined) {
       input.value = String(line.quantity);
       return;
-    }
-    if (input.type !== "password") {
-      const value = input.hasAttribute("data-replay-safe") ? String(enteredQuantity) : null;
-      recordAction({ kind: "edit", targetId: product.quantityTarget, value });
     }
     // B08 keeps just the first digit of a valid Pen quantity.
     const quantity = product.id === "pen" && isBuggy("b08")
@@ -136,7 +149,7 @@ checkout.addEventListener("click", () => {
   recordAction({ kind: "click", targetId: checkoutTarget });
   const hasItems = lines.some((line) => line.quantity > 0);
   if (!hasItems && isBuggy("b10")) {
-    throw new Error(emptyCheckoutError.message);
+    throw new EmptyCheckoutError(emptyCheckoutError.message);
   }
   checkoutStatus.textContent = hasItems
     ? readyCheckoutStatus
@@ -166,6 +179,7 @@ for (const caseId of bugCaseIds) {
 
 function setSessionActive(active: boolean) {
   bugModes.disabled = active;
+  reportForm.clear(active);
   endSession.disabled = !active;
   sessionStatus.textContent = active
     ? "Session active. Bug switches are locked."
@@ -180,10 +194,30 @@ resetCart.addEventListener("click", () => {
   }
   checkoutStatus.textContent = "";
   renderCart();
-  trace = { environment: readEnvironment(window), actions: [] };
+  trace = { environment: readEnvironment(window), actions: [], errors: [] };
   tracePreview.textContent = JSON.stringify(trace, null, 2);
   setSessionActive(true);
 });
 
 endSession.addEventListener("click", () => setSessionActive(false));
+const reportForm = setupReportForm(() => {
+  if (!trace || !bugModes.disabled) return;
+  return {
+    schemaVersion: 1,
+    demo: { fixtureId, buggyCases: bugCaseIds.filter((id) => isBuggy(id.toLowerCase())) },
+    ...trace,
+  };
+}, () => setSessionActive(false));
+
 setSessionActive(false);
+
+const originalConsoleError = console.error.bind(console);
+console.error = (...args: unknown[]) => {
+  recordError("unknown-error");
+  originalConsoleError(...args);
+};
+
+window.addEventListener("error", (event) => {
+  recordError(event.error instanceof EmptyCheckoutError ? emptyCheckoutError.code : "unknown-error");
+});
+window.addEventListener("unhandledrejection", () => recordError("unknown-error"));
