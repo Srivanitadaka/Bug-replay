@@ -14,3 +14,4 @@
 | 2026-12-11 | Build | Capture environment and ordered cart actions | GPT-6.2 Sol | Medium | Verify the session trace and reset behavior | Environment, action order, typed quantity, and reset verified, all 35 tests and build passed | PR #3 |
 | 2026-12-12 | Build | Apply capture-time privacy rules and record console error codes | GPT-6.2 Sol | Medium | Verify capture with synthetic private values and browser errors | Privacy checks, all 36 tests, and build passed | PR #3 |
 | 2026-12-12 | Build | Add expectation marking and Report bug download | GPT-6.2 Sol | Medium | Verify marked values and local report export | Total and blank checkout reports validated, all 38 tests and build passed | PR #3 |
+| 2026-12-12 | Build | Add the local JSON viewer | GPT-6.2 Sol | Medium | Verify report loading, validation and plain-text display | Viewer checks, all 40 tests, and build passed | PR #3 |

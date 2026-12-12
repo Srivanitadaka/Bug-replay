@@ -66,6 +66,13 @@
         <summary>Session trace</summary>
         <pre id="session-trace">Start a session to see the trace.</pre>
       </details>
+      <section aria-labelledby="viewer-heading">
+        <h2 id="viewer-heading">View a bug report</h2>
+        <label for="viewer-file">Open report JSON</label>
+        <input id="viewer-file" type="file" accept=".json,application/json">
+        <p id="viewer-status" role="status"></p>
+        <div id="viewer-report"></div>
+      </section>
     </main>
     <template id="cart-line">
       <li hidden>

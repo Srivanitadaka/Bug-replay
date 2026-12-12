@@ -5,6 +5,7 @@ import {
 import type { ReportV1 } from "./report";
 import { setupReportForm } from "./report-form";
 import { readEnvironment } from "./trace";
+import "./report-viewer";
 
 const productList = document.querySelector("#products")!;
 const cartLines = document.querySelector("#cart-lines")!;
