@@ -15,3 +15,4 @@
 | 2026-12-12 | Build | Apply capture-time privacy rules and record console error codes | GPT-6.2 Sol | Medium | Verify capture with synthetic private values and browser errors | Privacy checks, all 36 tests, and build passed | PR #3 |
 | 2026-12-12 | Build | Add expectation marking and Report bug download | GPT-6.2 Sol | Medium | Verify marked values and local report export | Total and blank checkout reports validated, all 38 tests and build passed | PR #3 |
 | 2026-12-12 | Build | Add the local JSON viewer | GPT-6.2 Sol | Medium | Verify report loading, validation and plain-text display | Viewer checks, all 40 tests, and build passed | PR #3 |
+| 2026-12-12 | Build | Export a Playwright test from the viewer | GPT-6.2 Sol | Medium | Verify the same generated tests in both modes | B01 and B10 failed as expected in recorded mode and passed in fixed mode, masked export blocked, all 41 tests and build passed | PR #3 |

@@ -79,3 +79,35 @@ test("renders report markup literally and clears it when a later file is invalid
   await expect(status).toHaveText("Unsupported report version.");
   await expect(view).toBeEmpty();
 });
+
+test("exports a Playwright test with the recorded viewport and typed quantity", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByLabel("Open report JSON");
+  const exportButton = page.getByRole("button", { name: "Export Playwright test" });
+  await expect(exportButton).toBeDisabled();
+  await openReport(input, JSON.stringify({
+    ...validReport,
+    demo: { fixtureId: "empty-cart-v1", buggyCases: ["B01"] },
+    actions: [
+      { kind: "click", targetId: "add-notebook" },
+      { kind: "edit", targetId: "quantity-notebook", value: "3" },
+    ],
+    errors: [],
+    expectation: { targetId: "cart-total", observed: "$10.00", expected: "$30.00" },
+  }));
+
+  const pending = page.waitForEvent("download");
+  await exportButton.click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe("bug-replay.spec.ts");
+  let source = "";
+  for await (const chunk of await file.createReadStream()) source += chunk.toString();
+  expect(source).toContain('page.setViewportSize({"width":1280,"height":720})');
+  expect(source).toContain('page.locator("#mode-b01").selectOption("buggy")');
+  expect(source).toMatch(/reset-cart.*\n\n.*add-notebook.*\n.*quantity-notebook.*fill\("3"\).*\n.*quantity-notebook.*press\("Tab"\)/);
+  expect(source).toContain('expect(page.locator("#cart-total"), "Expected result for cart-total").toHaveText("$30.00")');
+
+  await openReport(input, JSON.stringify(validReport));
+  await expect(exportButton).toBeDisabled();
+  await expect(page.locator("#export-status")).toHaveText("This report has a masked edit. Its test cannot be exported.");
+});

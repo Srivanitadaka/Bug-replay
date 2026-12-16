@@ -1,10 +1,21 @@
+import { downloadFile } from "./download";
 import { bugCaseIds } from "./fixture";
 import { validateReport, type ReportV1 } from "./report";
+import { generatePlaywrightTest } from "./test-generator";
 
 const input = document.querySelector<HTMLInputElement>("#viewer-file")!;
 const status = document.querySelector("#viewer-status")!;
 const reportView = document.querySelector("#viewer-report")!;
+const exportButton = document.querySelector<HTMLButtonElement>("#export-test")!;
+const exportStatus = document.querySelector("#export-status")!;
 let selection = 0;
+let testSource: string | undefined;
+
+exportButton.addEventListener("click", () => {
+  if (!testSource) return;
+  const file = new Blob([testSource], { type: "text/plain" });
+  downloadFile("bug-replay.spec.ts", file);
+});
 
 function textElement(tag: "h3" | "p" | "li", text: string) {
   const element = document.createElement(tag);
@@ -57,6 +68,9 @@ input.addEventListener("change", async () => {
   const request = ++selection;
   const file = input.files?.[0];
   reportView.replaceChildren();
+  testSource = undefined;
+  exportButton.disabled = true;
+  exportStatus.textContent = "";
   status.textContent = file ? "Reading report…" : "";
   if (!file) return;
 
@@ -84,5 +98,12 @@ input.addEventListener("change", async () => {
   }
 
   displayReport(result.report);
+  const generated = generatePlaywrightTest(result.report);
+  if ("source" in generated) {
+    testSource = generated.source;
+    exportButton.disabled = false;
+  } else {
+    exportStatus.textContent = generated.reason;
+  }
   status.textContent = "Report v" + result.report.schemaVersion + " loaded.";
 });

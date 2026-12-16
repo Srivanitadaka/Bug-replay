@@ -1,3 +1,4 @@
+import { downloadFile } from "./download";
 import { cartCountTarget, cartProducts, cartTotalTarget, checkoutStatusTarget } from "./fixture";
 import { validateReport, type ReportV1 } from "./report";
 
@@ -86,13 +87,8 @@ export function setupReportForm(readDraft: () => Omit<ReportV1, "expectation"> |
     if (!result?.ok) return;
 
     const file = new Blob([JSON.stringify(result.report, null, 2) + "\n"], { type: "application/json" });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "bug-replay-report.json";
     finishSession();
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    downloadFile("bug-replay-report.json", file);
     status.textContent = "Report downloaded.";
   });
 
