@@ -40,7 +40,7 @@ The root is one object. All fields below are required. Extra fields are rejected
 
 Never record password fields, including their targets or interactions. Mask typed values at capture unless the field has data-replay-safe. The demo quantity field must carry `data-replay-safe` so replay can use the validated typed number (1–99). It is the only opted-in field. Private input stays out of memory buffers, downloads, viewer output and tests. Use approved console error codes and discard raw messages, arguments and stacks. Omit URLs, arbitrary DOM text, cookies and storage contents. Accept numeric or currency expectations for cart values. For checkout status, accept only the catalogued expected message “Cart is empty” and an observed catalogued status or blank.
 
-The browser-only viewer opens a local report, validates its version, shape, field types, ranges and catalog IDs, and rejects malformed or unsupported files with a reason. Display environment, switch settings, ordered steps, masked edits, errors and the observed/expected pair. Render report content as text. Never insert it as HTML.
+The browser-only viewer opens a local report of up to 1 MiB, validates its version, shape, field types, ranges and catalog IDs, and rejects malformed or unsupported files with a reason. Display environment, switch settings, ordered steps, masked edits, errors and the observed/expected pair. Render report content as text. Never insert it as HTML.
 
 ## Test generation and v1 limits
 

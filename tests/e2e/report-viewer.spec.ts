@@ -19,13 +19,13 @@ const validReport: ReportV1 = {
   expectation: { targetId: "checkout-status", observed: "", expected: "Cart is empty" },
 };
 
-async function openReport(input: Locator, contents: string) {
-  await input.evaluate((element: HTMLInputElement, text) => {
+async function openReport(input: Locator, contents: string, padding = 0) {
+  await input.evaluate((element: HTMLInputElement, { contents, padding }) => {
     const files = new DataTransfer();
-    files.items.add(new File([text], "report.json", { type: "application/json" }));
+    files.items.add(new File([contents, " ".repeat(padding)], "report.json", { type: "application/json" }));
     element.files = files.files;
     element.dispatchEvent(new Event("change", { bubbles: true }));
-  }, contents);
+  }, { contents, padding });
 }
 
 test("opens a local report and shows all sections and masked edits in order", async ({ page }) => {
@@ -110,4 +110,100 @@ test("exports a Playwright test with the recorded viewport and typed quantity", 
   await openReport(input, JSON.stringify(validReport));
   await expect(exportButton).toBeDisabled();
   await expect(page.locator("#export-status")).toHaveText("This report has a masked edit. Its test cannot be exported.");
+});
+
+const emptyReport: ReportV1 = {
+  ...validReport,
+  demo: { ...validReport.demo, buggyCases: [] },
+  actions: [],
+  errors: [],
+  expectation: { targetId: "cart-total", observed: "$0.00", expected: "$0.00" },
+};
+
+async function readExport(page: import("@playwright/test").Page) {
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export Playwright test" }).click();
+  let source = "";
+  for await (const chunk of await (await pending).createReadStream()) source += chunk.toString();
+  return source;
+}
+
+test("rejects an oversized report and accepts a file at the size limit", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByLabel("Open report JSON");
+  const button = page.getByRole("button", { name: "Export Playwright test" });
+  const status = page.locator("#viewer-status");
+  const text = JSON.stringify(emptyReport);
+  const padding = 1024 * 1024 - text.length;
+  await openReport(input, text, padding);
+  await expect(status).toHaveText("Report v1 loaded.");
+  await expect(button).toBeEnabled();
+
+  await openReport(input, text, padding + 1);
+  await expect(status).toHaveText("Report files must be 1 MiB or smaller.");
+  await expect(page.locator("#viewer-report")).toBeEmpty();
+  await expect(button).toBeDisabled();
+});
+
+test("a malformed replacement clears the previous export", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByLabel("Open report JSON");
+  const button = page.getByRole("button", { name: "Export Playwright test" });
+  await openReport(input, JSON.stringify(emptyReport));
+  await expect(button).toBeEnabled();
+  for (const contents of ['', '{"schemaVersion":', '[]']) {
+    await openReport(input, contents);
+    await expect(page.locator("#viewer-status")).toHaveText(
+      contents === "[]" ? "Invalid report fields." : "The selected file is not valid JSON.",
+    );
+    await expect(page.locator("#viewer-report")).toBeEmpty();
+    await expect(button).toBeDisabled();
+  }
+});
+
+test("a masked edit blocks export and a later clean report restores it", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByLabel("Open report JSON");
+  const button = page.getByRole("button", { name: "Export Playwright test" });
+  await openReport(input, JSON.stringify(emptyReport));
+  await expect(button).toBeEnabled();
+  await openReport(input, JSON.stringify(validReport));
+  await expect(page.locator("#viewer-report")).toContainText("(masked)");
+  await expect(page.locator("#export-status")).toContainText("masked edit");
+  await expect(button).toBeDisabled();
+  await openReport(input, JSON.stringify(emptyReport));
+  await expect(button).toBeEnabled();
+  await expect(page.locator("#export-status")).toBeEmpty();
+});
+
+test("quoted markup in metadata stays literal and out of the exported test", async ({ page }) => {
+  await page.goto("/");
+  const input = page.getByLabel("Open report JSON");
+  const markup = '<script>"report-metadata-sentinel"</script>';
+  await openReport(input, JSON.stringify({
+    ...emptyReport,
+    environment: { ...emptyReport.environment, browserFamily: markup, browserVersion: '"version-sentinel"' },
+  }));
+  const view = page.locator("#viewer-report");
+  await expect(view).toContainText(markup);
+  await expect(view.locator("script")).toHaveCount(0);
+  const source = await readExport(page);
+  expect(source).not.toMatch(/report-metadata-sentinel|version-sentinel/);
+
+  await openReport(input, JSON.stringify({
+    ...emptyReport, expectation: { ...emptyReport.expectation, expected: markup },
+  }));
+  await expect(page.locator("#viewer-status")).toHaveText("Invalid expectation target or display value.");
+  await expect(page.getByRole("button", { name: "Export Playwright test" })).toBeDisabled();
+});
+
+test("exports an empty action list as a reset and assertion", async ({ page }) => {
+  await page.goto("/");
+  await openReport(page.getByLabel("Open report JSON"), JSON.stringify(emptyReport));
+  await expect(page.locator("#viewer-report")).toContainText("No actions recorded.");
+  const source = await readExport(page);
+  expect(source.match(/\.click\(\)/g)).toHaveLength(1);
+  expect(source).toContain('page.locator("#reset-cart").click()');
+  expect(source).not.toContain(".fill(");
+  expect(source).toContain('toHaveText("$0.00")');
 });
