@@ -86,18 +86,21 @@ const lines = cartProducts.map((product) => {
     setQuantity(line.quantity + 1);
   });
   input.addEventListener("change", () => {
-    const enteredQuantity = parseQuantity(input.value);
-    if (input.type !== "password") {
-      if (!input.hasAttribute("data-replay-safe")) {
-        recordAction({ kind: "edit", targetId: product.quantityTarget, value: null });
-      } else if (enteredQuantity !== undefined) {
-        recordAction({ kind: "edit", targetId: product.quantityTarget, value: String(enteredQuantity) });
-      }
+    if (input.type === "password") {
+      input.value = "";
+      return;
     }
+    if (!input.hasAttribute("data-replay-safe")) {
+      recordAction({ kind: "edit", targetId: product.quantityTarget, value: null });
+      input.value = String(line.quantity);
+      return;
+    }
+    const enteredQuantity = parseQuantity(input.value);
     if (enteredQuantity === undefined) {
       input.value = String(line.quantity);
       return;
     }
+    recordAction({ kind: "edit", targetId: product.quantityTarget, value: String(enteredQuantity) });
     // B08 keeps just the first digit of a valid Pen quantity.
     const quantity = product.id === "pen" && isBuggy("b08")
       ? Number(String(enteredQuantity)[0])

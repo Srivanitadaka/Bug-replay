@@ -484,3 +484,81 @@ test("mark a blank checkout status and download its predefined expectation", asy
     },
   });
 });
+
+test("password and unapproved numerical edits cannot change reportable cart amounts", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reset cart and start session" }).click();
+  await page.getByRole("button", { name: "Add Pen" }).click();
+  const pen = page.locator("#quantity-pen");
+  await pen.evaluate((input) => input.removeAttribute("data-replay-safe"));
+  await pen.fill("73");
+  await pen.press("Tab");
+  await expect(page.locator("#cart-count")).toHaveText("1");
+  await expect(page.locator("#amount-pen")).toHaveText("$2.50");
+
+  await pen.evaluate((input) => {
+    input.setAttribute("type", "password");
+    input.setAttribute("data-replay-safe", "");
+  });
+  await pen.fill("61");
+  await pen.press("Tab");
+  await expect(pen).toHaveValue("");
+  await expect(page.locator("#cart-total")).toHaveText("$2.50");
+
+  await page.getByLabel("Mark expected result").selectOption("cart-total");
+  await page.getByLabel("Expected value").fill("$2.50");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Report bug" }).click();
+  let body = "";
+  for await (const chunk of await (await pending).createReadStream()) body += chunk.toString();
+  const report = JSON.parse(body);
+  expect(report.actions).toEqual([
+    { kind: "click", targetId: "add-pen" },
+    { kind: "edit", targetId: "quantity-pen", value: null },
+  ]);
+  expect(report.expectation).toEqual({ targetId: "cart-total", observed: "$2.50", expected: "$2.50" });
+});
+
+test("a report above the viewer's size limit is blocked without ending the session", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reset cart and start session" }).click();
+  await page.getByLabel("Mark expected result").selectOption("cart-total");
+  await page.getByLabel("Expected value").fill("$0.00");
+  const downloads: string[] = [];
+  await page.evaluate(() => {
+    const OriginalBlob = window.Blob;
+    window.Blob = class extends OriginalBlob {
+      override get size() { return 1024 * 1024 + 1; }
+    };
+  });
+  page.on("download", (download) => downloads.push(download.suggestedFilename()));
+  await page.getByRole("button", { name: "Report bug" }).click();
+  await expect(page.locator("#report-status")).toHaveText("Report exceeds 1 MiB. Reset and record fewer actions.");
+  await expect(page.getByLabel("Expected value")).toHaveValue("$0.00");
+  await expect(page.getByRole("button", { name: "End session" })).toBeEnabled();
+  expect(downloads).toEqual([]);
+});
+
+test("a report download can be retried after setup fails", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reset cart and start session" }).click();
+  await page.getByLabel("Mark expected result").selectOption("cart-total");
+  await page.getByLabel("Expected value").fill("$0.00");
+  await page.evaluate(() => {
+    const original = URL.createObjectURL;
+    URL.createObjectURL = () => {
+      URL.createObjectURL = original;
+      throw new Error("Synthetic download setup failure");
+    };
+  });
+  const button = page.getByRole("button", { name: "Report bug" });
+  await button.click();
+  await expect(page.locator("#report-status")).toHaveText("Could not start the report download. Try again.");
+  await expect(page.getByLabel("Expected value")).toHaveValue("$0.00");
+  await expect(page.getByRole("button", { name: "End session" })).toBeEnabled();
+
+  const pending = page.waitForEvent("download");
+  await button.click();
+  expect((await pending).suggestedFilename()).toBe("bug-replay-report.json");
+  await expect(page.getByRole("button", { name: "End session" })).toBeDisabled();
+});

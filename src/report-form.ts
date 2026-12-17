@@ -1,6 +1,6 @@
 import { downloadFile } from "./download";
 import { cartCountTarget, cartProducts, cartTotalTarget, checkoutStatusTarget } from "./fixture";
-import { validateReport, type ReportV1 } from "./report";
+import { maxReportBytes, validateReport, type ReportV1 } from "./report";
 
 const targets = [
   { id: cartTotalTarget, label: "Cart total", placeholder: "$30.00" },
@@ -86,10 +86,19 @@ export function setupReportForm(readDraft: () => Omit<ReportV1, "expectation"> |
     const result = validateMark();
     if (!result?.ok) return;
 
-    const file = new Blob([JSON.stringify(result.report, null, 2) + "\n"], { type: "application/json" });
+    try {
+      const file = new Blob([JSON.stringify(result.report, null, 2) + "\n"], { type: "application/json" });
+      if (file.size > maxReportBytes) {
+        status.textContent = "Report exceeds 1 MiB. Reset and record fewer actions.";
+        return;
+      }
+      downloadFile("bug-replay-report.json", file);
+    } catch {
+      status.textContent = "Could not start the report download. Try again.";
+      return;
+    }
     finishSession();
-    downloadFile("bug-replay-report.json", file);
-    status.textContent = "Report downloaded.";
+    status.textContent = "Report download started.";
   });
 
   return { clear };
