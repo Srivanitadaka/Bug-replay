@@ -1,6 +1,6 @@
 import { downloadFile } from "./download";
 import { bugCaseIds } from "./fixture";
-import { validateReport, type ReportV1 } from "./report";
+import { maxReportBytes, validateReport, type ReportV1 } from "./report";
 import { generatePlaywrightTest } from "./test-generator";
 
 const input = document.querySelector<HTMLInputElement>("#viewer-file")!;
@@ -8,14 +8,18 @@ const status = document.querySelector("#viewer-status")!;
 const reportView = document.querySelector("#viewer-report")!;
 const exportButton = document.querySelector<HTMLButtonElement>("#export-test")!;
 const exportStatus = document.querySelector("#export-status")!;
-const maxReportBytes = 1024 * 1024;
 let selection = 0;
 let testSource: string | undefined;
 
 exportButton.addEventListener("click", () => {
   if (!testSource) return;
-  const file = new Blob([testSource], { type: "text/plain" });
-  downloadFile("bug-replay.spec.ts", file);
+  exportStatus.textContent = "";
+  try {
+    const file = new Blob([testSource], { type: "text/plain" });
+    downloadFile("bug-replay.spec.ts", file);
+  } catch {
+    exportStatus.textContent = "Could not start the test download. Try again.";
+  }
 });
 
 function textElement(tag: "h3" | "p" | "li", text: string) {

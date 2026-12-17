@@ -207,3 +207,20 @@ test("exports an empty action list as a reset and assertion", async ({ page }) =
   expect(source).not.toContain(".fill(");
   expect(source).toContain('toHaveText("$0.00")');
 });
+
+test("an exported test can be downloaded again after a setup failure", async ({ page }) => {
+  await page.goto("/");
+  await openReport(page.getByLabel("Open report JSON"), JSON.stringify(emptyReport));
+  await page.evaluate(() => {
+    const original = URL.createObjectURL;
+    URL.createObjectURL = () => {
+      URL.createObjectURL = original;
+      throw new Error("Synthetic download setup failure");
+    };
+  });
+  const button = page.getByRole("button", { name: "Export Playwright test" });
+  await button.click();
+  await expect(page.locator("#export-status")).toHaveText("Could not start the test download. Try again.");
+  expect(await readExport(page)).toContain('toHaveText("$0.00")');
+  await expect(page.locator("#export-status")).toBeEmpty();
+});

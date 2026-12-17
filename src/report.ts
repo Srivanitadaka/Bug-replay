@@ -3,6 +3,8 @@ import {
   emptyCartStatus, emptyCheckoutError, fixtureId, parseQuantity, readyCheckoutStatus,
 } from "./fixture";
 
+export const maxReportBytes = 1024 * 1024;
+
 const clickTargets = [checkoutTarget, ...cartProducts.flatMap(({ addTarget, removeTarget }) => [addTarget, removeTarget])];
 const editTargets = cartProducts.map(({ quantityTarget }) => quantityTarget);
 const amountTargets = [cartTotalTarget, ...cartProducts.map(({ amountTarget }) => amountTarget)];
