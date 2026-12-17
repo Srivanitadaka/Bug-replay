@@ -4,3 +4,16 @@
 |---|---|---|---|---|---|---|---|
 | 2026-12-11 | Understand | Write problem statement | GPT-6.2 Sol | Medium | Writing task with some judgement | docs/problem.md created, assumptions labelled | PR #1 |
 | 2026-12-11 | Plan | Write spec and tasks | GPT-6.2 Astra | Light | Stronger model for design decisions that affect later work | Created v1 spec and ordered tasks with checks | PR #2 |
+| 2026-12-11 | Build | Set up browser-only app and test runners | GPT-6.2 Sol | Medium | Wire up the app, build, and test runners | Fixture page loads, build and both smoke tests passed | PR #3 |
+| 2026-12-11 | Build | Build the fixed cart fixture | GPT-6.2 Sol | Medium | Implement the cart and verify its browser behavior | Cart and Checkout checks passed, all six tests and build passed | PR #3 |
+| 2026-12-11 | Build | Add independent bug switches and session reset | GPT-6.2 Sol | Medium | Add demo session controls and verify the mode lock | Reset and mode checks passed, all eight tests and build passed | PR #3 |
+| 2026-12-11 | Build | Implement B01–B03 | GPT-6.2 Sol | Medium | Implement and verify three switchable cart bugs | All three cases verified in both modes, all eleven tests and build passed | PR #3 |
+| 2026-12-11 | Build | Implement B04–B06 | GPT-6.2 Sol | Medium | Verify switchable badge and removal bugs | All three cases verified in both modes, all fourteen tests and build passed | PR #3 |
+| 2026-12-11 | Build | Implement B07–B10 | GPT-6.2 Sol | Medium | Verify switchable line amount, quantity, and checkout bugs | All four cases verified in both modes, all eighteen tests and build passed | PR #3 |
+| 2026-12-11 | Build | Define the v1 report validator and fixture catalog | GPT-6.2 Sol | Medium | Validate report data against the demo catalog | Validator checks passed, favicon served, all 34 tests and build passed | PR #3 |
+| 2026-12-11 | Build | Capture environment and ordered cart actions | GPT-6.2 Sol | Medium | Verify the session trace and reset behavior | Environment, action order, typed quantity, and reset verified, all 35 tests and build passed | PR #3 |
+| 2026-12-12 | Build | Apply capture-time privacy rules and record console error codes | GPT-6.2 Sol | Medium | Verify capture with synthetic private values and browser errors | Privacy checks, all 36 tests, and build passed | PR #3 |
+| 2026-12-12 | Build | Add expectation marking and Report bug download | GPT-6.2 Sol | Medium | Verify marked values and local report export | Total and blank checkout reports validated, all 38 tests and build passed | PR #3 |
+| 2026-12-12 | Build | Add the local JSON viewer | GPT-6.2 Sol | Medium | Verify report loading, validation and plain-text display | Viewer checks, all 40 tests, and build passed | PR #3 |
+| 2026-12-12 | Build | Export a Playwright test from the viewer | GPT-6.2 Sol | Medium | Verify the same generated tests in both modes | B01 and B10 failed as expected in recorded mode and passed in fixed mode, masked export blocked, all 41 tests and build passed | PR #3 |
+| 2026-12-16 | Build | Verify the full demo matrix | GPT-6.2 Sol | Medium | Check generated replays and privacy end to end | 10 expected assertion failures in Buggy mode, 10 passes in Fixed mode, no synthetic private values in exports, all 42 tests and build passed | PR #3 |

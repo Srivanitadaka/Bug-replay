@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bug Replay</title>
+    <link rel="icon" href="/favicon.ico">
+    <style>
+      body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; padding: 0 1rem; }
+      section { border-top: 1px solid #d1d5db; padding-block: 1rem; }
+      button, input { font: inherit; }
+      #cart-lines input { width: 4ch; }
+      li { margin-block: 0.75rem; }
+      #checkout-status { display: block; min-height: 1.5em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Shop cart demo</h1>
+      <section aria-labelledby="demo-setup-heading">
+        <h2 id="demo-setup-heading">Demo setup</h2>
+        <fieldset id="bug-modes">
+          <legend>Bug switches</legend>
+          <ul id="bug-switches"></ul>
+        </fieldset>
+        <p id="session-status" role="status"></p>
+        <button type="button" id="reset-cart">Reset cart and start session</button>
+        <button type="button" id="end-session" disabled>End session</button>
+      </section>
+      <section aria-labelledby="products-heading">
+        <h2 id="products-heading">Products</h2>
+        <ul id="products"></ul>
+      </section>
+      <section aria-labelledby="cart-heading">
+        <h2 id="cart-heading">Cart</h2>
+        <p>Items: <output id="cart-count">0</output></p>
+        <p id="cart-empty"></p>
+        <ul id="cart-lines"></ul>
+        <p>Total: <output id="cart-total">$0.00</output></p>
+        <button type="button" id="checkout">Checkout</button>
+        <p id="checkout-status-label">Checkout status</p>
+        <output id="checkout-status" aria-labelledby="checkout-status-label"></output>
+      </section>
+      <section aria-labelledby="report-heading">
+        <h2 id="report-heading">Report a bug</h2>
+        <form id="report-form">
+          <label for="report-target">Mark expected result</label>
+          <select id="report-target" disabled></select>
+          <p>Observed: <output id="report-observed" for="report-target"></output></p>
+          <div id="report-number-field" hidden>
+            <label for="report-expected">Expected value</label>
+            <input id="report-expected" type="text" autocomplete="off">
+          </div>
+          <div id="report-checkout-field" hidden>
+            <label for="report-checkout">Expected checkout status</label>
+            <select id="report-checkout">
+              <option value="">Choose expected status</option>
+              <option value="Cart is empty">Cart is empty (no console error)</option>
+            </select>
+          </div>
+          <p id="report-status" role="status"></p>
+          <button type="submit" id="report-bug" disabled>Report bug</button>
+        </form>
+      </section>
+      <details>
+        <summary>Session trace</summary>
+        <pre id="session-trace">Start a session to see the trace.</pre>
+      </details>
+      <section aria-labelledby="viewer-heading">
+        <h2 id="viewer-heading">View a bug report</h2>
+        <label for="viewer-file">Open report JSON</label>
+        <input id="viewer-file" type="file" accept=".json,application/json">
+        <p id="viewer-status" role="status"></p>
+        <div id="viewer-report"></div>
+        <button type="button" id="export-test" disabled>Export Playwright test</button>
+        <p id="export-status" role="status"></p>
+      </section>
+    </main>
+    <template id="cart-line">
+      <li hidden>
+        <label>Quantity <input type="text" inputmode="numeric" data-replay-safe autocomplete="off"></label>
+        <output></output>
+        <button type="button"></button>
+      </li>
+    </template>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -25,16 +25,16 @@ Start recording on demo reset. Capture cart actions in order using stable, catal
 
 ## Report JSON, version 1
 
-The root is one object. All fields below are required. Arrays may be empty. IDs come from the demo catalog and dimensions are positive integers in CSS pixels.
+The root is one object. All fields below are required. Extra fields are rejected. Arrays may be empty. IDs come from the demo catalog and dimensions are positive integers in CSS pixels.
 
 | Field | Type and meaning |
 |---|---|
 | schemaVersion | Integer 1 |
-| demo | Object with fixture ID (empty-cart-v1) and buggyCases, an array of distinct B01–B10 IDs active during capture |
-| environment | Object with browser family and version strings (unknown if unavailable), screen width and height, and viewport width and height |
-| actions | Ordered array of objects with kind (click or edit) and target ID. An edit also carries a value, either a validated quantity string or null for a masked edit |
-| errors | Ordered array of objects with afterAction (number of committed actions so far) and code (approved demo error code or unknown-error) |
-| expectation | Object with target ID and observed and expected strings, validated against the target's display format |
+| demo | Object with fixtureId (empty-cart-v1) and buggyCases, an array of distinct B01–B10 IDs active during capture |
+| environment | Object with browserFamily and browserVersion strings (unknown if unavailable), screenWidth and screenHeight, and viewportWidth and viewportHeight |
+| actions | Ordered array of objects with kind (click or edit) and targetId. An edit also carries a value, either a validated quantity string or null for a masked edit |
+| errors | Ordered array of objects with afterAction (number of committed actions so far) and code (empty-cart-checkout or unknown-error) |
+| expectation | Object with targetId and observed and expected strings, validated against the target's display format |
 
 ## Privacy and local viewing
 
