@@ -8,6 +8,7 @@ const status = document.querySelector("#viewer-status")!;
 const reportView = document.querySelector("#viewer-report")!;
 const exportButton = document.querySelector<HTMLButtonElement>("#export-test")!;
 const exportStatus = document.querySelector("#export-status")!;
+const maxReportBytes = 1024 * 1024;
 let selection = 0;
 let testSource: string | undefined;
 
@@ -73,6 +74,10 @@ input.addEventListener("change", async () => {
   exportStatus.textContent = "";
   status.textContent = file ? "Reading report…" : "";
   if (!file) return;
+  if (file.size > maxReportBytes) {
+    status.textContent = "Report files must be 1 MiB or smaller.";
+    return;
+  }
 
   let contents: string;
   try {
