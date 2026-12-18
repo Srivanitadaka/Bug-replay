@@ -1,10 +1,12 @@
 # Bug Replay
 
+[![CI](https://github.com/Srivanitadaka/Bug-replay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Srivanitadaka/Bug-replay/actions/workflows/ci.yml)
+
 Turn a recorded shop-cart bug into a Playwright test so a developer can reproduce the actions and check the expected result.
 
 A bug report can leave a developer guessing which steps led to the wrong result. This browser-only demo records approved cart actions and lets the reporter mark an expected value.
 
-Expected GitHub Pages URL (pending confirmation) · [https://srivanitadaka.github.io/Bug-replay/](https://srivanitadaka.github.io/Bug-replay/). See the [release guide](docs/RELEASE.md) for setup.
+Live demo · [https://srivanitadaka.github.io/Bug-replay/](https://srivanitadaka.github.io/Bug-replay/). See the [release guide](docs/RELEASE.md) for setup.
 
 ## Quick start on Windows
 

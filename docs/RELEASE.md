@@ -12,7 +12,7 @@ To check the production site locally, run `npm.cmd run build`, then `npm.cmd run
 
 1. In [Bug-replay → Settings → Pages](https://github.com/Srivanitadaka/Bug-replay/settings/pages), set **Build and deployment → Source** to **GitHub Actions**.
 2. Merge the Ship changes into `main`. The push starts **Deploy Bug Replay to GitHub Pages**. If the workflow is already on `main`, open **Actions → Deploy Bug Replay to GitHub Pages → Run workflow**, select `main`, and click **Run workflow**.
-3. Open the run and wait for **deploy** to succeed. Open its deployment URL and click **Add Notebook** to check that the total changes to $10.00. The expected URL is [https://srivanitadaka.github.io/Bug-replay/](https://srivanitadaka.github.io/Bug-replay/).
+3. Open the run and wait for **deploy** to succeed. Open its deployment URL and click **Add Notebook** to check that the total changes to $10.00. The live URL is [https://srivanitadaka.github.io/Bug-replay/](https://srivanitadaka.github.io/Bug-replay/).
 
 See the [GitHub Pages setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 

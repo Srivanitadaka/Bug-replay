@@ -21,3 +21,4 @@
 | 2026-12-17 | Review | Review main against the Bug Replay spec | GPT-6.2 Sol | Medium | Check privacy, generated tests, selectors, and failure handling | Fixed one High and two Medium findings, recorded one Low finding, all 50 tests and build passed | PR #5 |
 | 2026-12-17 | Document | Document stage | GPT-6 Luna | High | Focused writing task from existing docs; Luna is cost-efficient | Rewrote README with setup, demo, results, privacy and limitations | PR #6 |
 | 2026-12-18 | Ship | Prepare GitHub Pages and v0.1.0 release | GPT-6.2 Sol | Medium | Configure Pages deployment and verify the production subpath | Added the Pages workflow and release guide. Build and Chromium subpath smoke test passed. | PR #7 |
+| 2026-12-18 | Automate | Add CI and a replay-test skill | GPT-6.2 Sol | Medium | Automate test checks and document repeatable replay verification | Added CI, its badge, the replay skill and the confirmed demo URL | PR #8 |
