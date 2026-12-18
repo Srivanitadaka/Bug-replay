@@ -4,6 +4,8 @@ Turn a recorded shop-cart bug into a Playwright test so a developer can reproduc
 
 A bug report can leave a developer guessing which steps led to the wrong result. This browser-only demo records approved cart actions and lets the reporter mark an expected value.
 
+Expected GitHub Pages URL (pending confirmation) · [https://srivanitadaka.github.io/Bug-replay/](https://srivanitadaka.github.io/Bug-replay/). See the [release guide](docs/RELEASE.md) for setup.
+
 ## Quick start on Windows
 
 You need Node.js and npm. The installed Vitest version specifies Node `^22.12.0 || ^24.0.0 || >=26.0.0` in its package metadata.
